@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SumUp — AI PDF Assistant</title>
+  <meta name="description" content="Your personal AI-powered PDF assistant. Upload any PDF and ask questions, get summaries, and query multiple topics at once." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Background orbs -->
+  <div class="bg-orbs" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="app-shell">
+
+    <!-- ── Sidebar ───────────────────────────────── -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="logo">
+          <span class="logo-icon">⚡</span>
+          <span class="logo-text">SumUp</span>
+        </div>
+        <p class="logo-tagline">AI PDF Assistant</p>
+      </div>
+
+      <!-- Upload Zone -->
+      <div class="upload-section">
+        <div class="drop-zone" id="dropZone" tabindex="0" role="button" aria-label="Upload PDF">
+          <div class="drop-zone-inner">
+            <div class="drop-icon" id="dropIcon">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="12" y1="18" x2="12" y2="12"/>
+                <line x1="9" y1="15" x2="15" y2="15"/>
+              </svg>
+            </div>
+            <p class="drop-text" id="dropText">Drop your PDF here</p>
+            <p class="drop-sub">or click to browse</p>
+          </div>
+          <input type="file" id="pdfInput" accept=".pdf" hidden />
+        </div>
+
+        <!-- Upload progress -->
+        <div class="upload-progress" id="uploadProgress" hidden>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar" id="progressBar"></div>
+          </div>
+          <p class="progress-label" id="progressLabel">Processing…</p>
+        </div>
+      </div>
+
+      <!-- Doc info card -->
+      <div class="doc-card" id="docCard" hidden>
+        <div class="doc-card-header">
+          <span class="doc-card-icon">📄</span>
+          <span class="doc-card-title" id="docFilename">—</span>
+        </div>
+        <div class="doc-stats">
+          <div class="stat">
+            <span class="stat-val" id="statPages">—</span>
+            <span class="stat-lbl">pages</span>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat">
+            <span class="stat-val" id="statChunks">—</span>
+            <span class="stat-lbl">chunks</span>
+          </div>
+        </div>
+        <button class="btn-secondary btn-sm" id="btnSummarize">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          Generate Summary
+        </button>
+      </div>
+
+      <!-- Mode switcher -->
+      <nav class="mode-nav" id="modeNav" hidden>
+        <button class="mode-btn active" id="modeChat" data-mode="chat">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Chat
+        </button>
+        <button class="mode-btn" id="modeMulti" data-mode="multi">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          Multi-Query
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <p class="powered-by">Powered by Groq · llama-3.3-70b</p>
+      </div>
+    </aside>
+
+    <!-- ── Main Panel ─────────────────────────────── -->
+    <main class="main-panel">
+
+      <!-- Empty state -->
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+            <polyline points="10 9 9 9 8 9"/>
+          </svg>
+        </div>
+        <h1 class="empty-title">Upload a PDF to get started</h1>
+        <p class="empty-sub">Drop any lecture notes, research papers, or textbooks on the left — then ask anything about them.</p>
+        <div class="empty-features">
+          <div class="feature-pill">📖 Full-doc RAG</div>
+          <div class="feature-pill">⚡ Streaming answers</div>
+          <div class="feature-pill">🔍 Multi-query</div>
+          <div class="feature-pill">📝 Auto-summary</div>
+        </div>
+      </div>
+
+      <!-- Chat mode -->
+      <div class="chat-view" id="chatView" hidden>
+        <div class="chat-header">
+          <h2 class="chat-title" id="chatTitle">Ask anything</h2>
+          <button class="btn-ghost" id="btnClearChat" title="Clear chat">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+            Clear
+          </button>
+        </div>
+
+        <div class="messages" id="messages" role="log" aria-live="polite">
+          <!-- messages injected here -->
+        </div>
+
+        <div class="chat-input-wrap">
+          <textarea
+            id="chatInput"
+            class="chat-input"
+            placeholder="Ask a question about your document…"
+            rows="1"
+            aria-label="Question input"
+          ></textarea>
+          <button class="btn-send" id="btnSend" aria-label="Send question">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="22" y1="2" x2="11" y2="13"/>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Multi-query mode -->
+      <div class="multi-view" id="multiView" hidden>
+        <div class="multi-header">
+          <h2>Multi-Query</h2>
+          <p class="multi-sub">Enter multiple questions — get all answers in one shot.</p>
+        </div>
+
+        <div class="multi-questions" id="multiQuestions">
+          <div class="multi-q-row" data-index="0">
+            <span class="q-num">1</span>
+            <input type="text" class="multi-q-input" placeholder="Enter question 1…" aria-label="Question 1" />
+            <button class="btn-remove-q" title="Remove" aria-label="Remove question">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          <div class="multi-q-row" data-index="1">
+            <span class="q-num">2</span>
+            <input type="text" class="multi-q-input" placeholder="Enter question 2…" aria-label="Question 2" />
+            <button class="btn-remove-q" title="Remove" aria-label="Remove question">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="multi-actions">
+          <button class="btn-secondary" id="btnAddQ">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add Question
+          </button>
+          <button class="btn-primary" id="btnRunMulti">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Run All
+          </button>
+        </div>
+
+        <div class="multi-results" id="multiResults" hidden>
+          <!-- results injected here -->
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
